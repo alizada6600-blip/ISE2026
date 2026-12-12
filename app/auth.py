@@ -77,3 +77,31 @@ def register():
         flash(error, "error")
 
     return render_template("register.html")
+
+
+@bp.route("/login", methods=("GET", "POST"))
+def login():
+    if request.method == "POST":
+        username = request.form.get("username", "").strip()
+        password = request.form.get("password", "")
+        error = None
+        user = get_user_by_username(username)
+
+        if not username or not password:
+            error = "Username and password are required."
+        elif user is None or not check_password_hash(user["password_hash"], password):
+            error = "Invalid username or password."
+
+        if error is None:
+            otp = f"{random.randint(100000, 999999)}"
+            session.clear()
+            session["pending_user_id"] = user["id"]
+            session["pending_username"] = user["username"]
+            session["otp"] = otp
+            session["otp_attempts"] = 0
+            flash("Credentials verified. Enter the OTP to complete login.", "info")
+            return redirect(url_for("auth.otp"))
+
+        flash(error, "error")
+
+    return render_template("login.html")
