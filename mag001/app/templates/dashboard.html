@@ -34,6 +34,7 @@
 <section class="card">
   <div class="section-head">
     <h2>Recent activity</h2>
+    <a class="text-link" href="{{ url_for('banking.history') }}">View all &rarr;</a>
   </div>
   {% if recent_transactions %}
     <div class="table-wrap">

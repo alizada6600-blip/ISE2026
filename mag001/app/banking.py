@@ -12,3 +12,11 @@ def dashboard():
     account = get_account_by_user_id(g.user["id"])
     recent = get_transactions_for_account(account["id"], limit=5) if account else []
     return render_template("dashboard.html", account=account, recent_transactions=recent)
+
+
+@bp.route("/history")
+@login_required
+def history():
+    account = get_account_by_user_id(g.user["id"])
+    transactions = get_transactions_for_account(account["id"]) if account else []
+    return render_template("history.html", account=account, transactions=transactions)
