@@ -1,4 +1,4 @@
-﻿import random
+import random
 from functools import wraps
 
 from flask import (
@@ -105,3 +105,48 @@ def login():
         flash(error, "error")
 
     return render_template("login.html")
+
+
+@bp.route("/otp", methods=("GET", "POST"))
+def otp():
+    pending_user_id = session.get("pending_user_id")
+    pending_otp = session.get("otp")
+    if not pending_user_id or not pending_otp:
+        flash("Login session expired. Please log in again.", "error")
+        return redirect(url_for("auth.login"))
+
+    if request.method == "POST":
+        entered = request.form.get("otp", "").strip()
+        if not entered:
+            flash("Please enter the OTP.", "error")
+            return render_template("otp.html", demo_otp=pending_otp)
+
+        session["otp_attempts"] = session.get("otp_attempts", 0) + 1
+        if session["otp_attempts"] > 5:
+            session.clear()
+            flash("Too many invalid OTP attempts. Please log in again.", "error")
+            return redirect(url_for("auth.login"))
+
+        if entered != pending_otp:
+            flash("Invalid OTP. Please try again.", "error")
+            return render_template("otp.html", demo_otp=pending_otp)
+
+        user = get_user_by_id(pending_user_id)
+        if user is None:
+            session.clear()
+            flash("User not found. Please log in again.", "error")
+            return redirect(url_for("auth.login"))
+
+        session.clear()
+        session["user_id"] = user["id"]
+        flash("Login successful. Welcome!", "success")
+        return redirect(url_for("banking.dashboard"))
+
+    return render_template("otp.html", demo_otp=pending_otp)
+
+
+@bp.route("/logout")
+def logout():
+    session.clear()
+    flash("You have been logged out.", "info")
+    return redirect(url_for("auth.index"))
