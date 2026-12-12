@@ -54,3 +54,21 @@ def get_account_by_number(account_number):
 def get_account_by_id(account_id):
     return query_one("SELECT * FROM accounts WHERE id = ?", (account_id,))
 
+
+def get_transactions_for_account(account_id, limit=50):
+    return query_all(
+        """
+        SELECT t.*,
+               sa.account_number AS sender_account_number,
+               ra.account_number AS recipient_account_number
+        FROM transactions t
+        LEFT JOIN accounts sa ON sa.id = t.sender_account_id
+        LEFT JOIN accounts ra ON ra.id = t.recipient_account_id
+        WHERE (t.type IN ('TRANSFER_IN', 'DEPOSIT') AND t.recipient_account_id = ?)
+           OR (t.type = 'TRANSFER_OUT' AND t.sender_account_id = ?)
+        ORDER BY t.created_at DESC, t.id DESC
+        LIMIT ?
+        """,
+        (account_id, account_id, limit),
+    )
+
