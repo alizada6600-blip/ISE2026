@@ -1,0 +1,27 @@
+# Python
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.venv/
+venv/
+
+# Flask / local database
+instance/
+*.db
+*.sqlite
+*.sqlite3
+
+# Local reference material
+teacher-files/
+figure we learned/
+ppt/
+
+# Report backups
+docs/Report.before_*.docx
+docs/Report.backup.docx
+
+# OS / editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
