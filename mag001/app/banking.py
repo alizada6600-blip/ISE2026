@@ -10,6 +10,7 @@ from .models import (
     get_beneficiary_for_user,
     get_account_by_number,
     transfer_funds as model_transfer_funds,
+    transfer_to_account as model_transfer_to_account,
 )
 
 bp = Blueprint("banking", __name__)
@@ -99,24 +100,24 @@ def transfer():
     beneficiary_items = get_beneficiaries(g.user["id"])
 
     if request.method == "POST":
-        beneficiary_id = request.form.get("beneficiary_id", "").strip()
+        mode = request.form.get("mode", "beneficiary")
         amount_raw = request.form.get("amount", "").strip()
         error = None
         amount = None
 
-        if not beneficiary_id:
-            error = "Please select a beneficiary."
-        else:
-            amount, error = _parse_amount(amount_raw)
-
-        if error is None:
-            owned = get_beneficiary_for_user(g.user["id"], beneficiary_id)
-            if not owned:
-                error = "Beneficiary not found."
+        if mode == "account":
+            account_number = request.form.get("account_number", "").strip()
+            if not account_number:
+                error = "Recipient account number is required."
+            elif not account_number.isdigit() or len(account_number) < 8:
+                error = "Account number must be numeric (at least 8 digits)."
             else:
+                amount, error = _parse_amount(amount_raw)
+
+            if error is None:
                 try:
-                    ok, message = model_transfer_funds(
-                        g.user["id"], int(beneficiary_id), amount
+                    ok, message = model_transfer_to_account(
+                        g.user["id"], account_number, amount
                     )
                 except Exception:
                     ok, message = False, "Transfer failed due to a system error. Please try again."
@@ -124,6 +125,28 @@ def transfer():
                     flash(message, "success")
                     return redirect(url_for("banking.dashboard"))
                 error = message
+        else:
+            beneficiary_id = request.form.get("beneficiary_id", "").strip()
+            if not beneficiary_id:
+                error = "Please select a beneficiary."
+            else:
+                amount, error = _parse_amount(amount_raw)
+
+            if error is None:
+                owned = get_beneficiary_for_user(g.user["id"], beneficiary_id)
+                if not owned:
+                    error = "Beneficiary not found."
+                else:
+                    try:
+                        ok, message = model_transfer_funds(
+                            g.user["id"], int(beneficiary_id), amount
+                        )
+                    except Exception:
+                        ok, message = False, "Transfer failed due to a system error. Please try again."
+                    if ok:
+                        flash(message, "success")
+                        return redirect(url_for("banking.dashboard"))
+                    error = message
 
         flash(error, "error")
 

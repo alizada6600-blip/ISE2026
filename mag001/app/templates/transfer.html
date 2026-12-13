@@ -26,7 +26,7 @@
         </select>
       </label>
       <label>Amount (USD)
-        <input type="number" name="amount" min="0.01" step="0.01" required value="{{ request.form.get('amount', '') }}" placeholder="0.00">
+        <input type="number" name="amount" min="0.01" step="0.01" required value="{{ request.form.get('amount', '') if request.form.get('mode', 'beneficiary') != 'account' else '' }}" placeholder="0.00">
       </label>
       <div class="form-actions">
         <button class="btn" type="submit">Send transfer</button>
@@ -39,5 +39,24 @@
       <a class="btn" href="{{ url_for('banking.beneficiaries') }}">Add beneficiary</a>
     </div>
   {% endif %}
+</section>
+
+<section class="card form-card">
+  <h2>Direct transfer</h2>
+  <p class="muted small form-intro">
+    Send to a recipient's account number without saving them as a beneficiary.
+  </p>
+  <form method="post" class="form-grid">
+    <input type="hidden" name="mode" value="account">
+    <label>Account number
+      <input type="text" name="account_number" inputmode="numeric" pattern="[0-9]{8,}" maxlength="10" required value="{{ request.form.get('account_number', '') }}" placeholder="Recipient's account number">
+    </label>
+    <label>Amount (USD)
+      <input type="number" name="amount" min="0.01" step="0.01" required value="{{ request.form.get('amount', '') if request.form.get('mode') == 'account' else '' }}" placeholder="0.00">
+    </label>
+    <div class="form-actions">
+      <button class="btn" type="submit">Send transfer</button>
+    </div>
+  </form>
 </section>
 {% endblock %}

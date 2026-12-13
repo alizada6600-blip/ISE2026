@@ -189,3 +189,54 @@ def transfer_funds(sender_user_id, beneficiary_id, amount):
     except Exception:
         db.execute("ROLLBACK")
         raise
+
+
+def transfer_to_account(sender_user_id, account_number, amount):
+    """Transfer directly to an account number atomically. Returns (ok, message)."""
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        return False, "Amount must be a valid number."
+    if amount <= 0:
+        return False, "Amount must be greater than zero."
+
+    db = get_db()
+    try:
+        db.execute("BEGIN")
+        sender = db.execute(
+            "SELECT * FROM accounts WHERE user_id = ?", (sender_user_id,)
+        ).fetchone()
+        if sender is None:
+            db.execute("ROLLBACK")
+            return False, "Sender account not found."
+
+        recipient = db.execute(
+            """
+            SELECT a.*, u.full_name AS holder_name
+            FROM accounts a
+            JOIN users u ON u.id = a.user_id
+            WHERE a.account_number = ?
+            """,
+            (account_number,),
+        ).fetchone()
+        if recipient is None:
+            db.execute("ROLLBACK")
+            return False, "Recipient account does not exist in the system."
+        if recipient["id"] == sender["id"]:
+            db.execute("ROLLBACK")
+            return False, "You cannot transfer money to your own account."
+
+        if sender["balance"] < amount:
+            db.execute("ROLLBACK")
+            return False, "Insufficient funds."
+
+        description_out = (
+            f"Transfer to {recipient['holder_name']} "
+            f"({recipient['account_number']})"
+        )
+        _post_transfer(db, sender, recipient, amount, description_out)
+        db.execute("COMMIT")
+        return True, "Transfer completed successfully."
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
