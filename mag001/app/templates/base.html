@@ -19,6 +19,7 @@
       <nav class="nav-links" aria-label="Main navigation">
         {% if g.user %}
           <a class="nav-link {{ 'is-active' if ep == 'banking.dashboard' }}" {% if ep == 'banking.dashboard' %}aria-current="page"{% endif %} href="{{ url_for('banking.dashboard') }}">Dashboard</a>
+          <a class="nav-link {{ 'is-active' if ep == 'banking.deposit' }}" {% if ep == 'banking.deposit' %}aria-current="page"{% endif %} href="{{ url_for('banking.deposit') }}">Deposit</a>
           <a class="nav-link {{ 'is-active' if ep == 'banking.history' }}" {% if ep == 'banking.history' %}aria-current="page"{% endif %} href="{{ url_for('banking.history') }}">History</a>
           <a class="nav-link {{ 'is-active' if ep == 'banking.beneficiaries' }}" {% if ep == 'banking.beneficiaries' %}aria-current="page"{% endif %} href="{{ url_for('banking.beneficiaries') }}">Beneficiaries</a>
           <a class="nav-link {{ 'is-active' if ep == 'banking.transfer' }}" {% if ep == 'banking.transfer' %}aria-current="page"{% endif %} href="{{ url_for('banking.transfer') }}">Transfer</a>

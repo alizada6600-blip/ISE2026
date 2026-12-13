@@ -11,6 +11,7 @@ from .models import (
     get_account_by_number,
     transfer_funds as model_transfer_funds,
     transfer_to_account as model_transfer_to_account,
+    deposit_funds as model_deposit_funds,
 )
 
 bp = Blueprint("banking", __name__)
@@ -151,3 +152,24 @@ def transfer():
         flash(error, "error")
 
     return render_template("transfer.html", account=account, beneficiaries=beneficiary_items)
+
+
+@bp.route("/deposit", methods=("GET", "POST"))
+@login_required
+def deposit():
+    account = get_account_by_user_id(g.user["id"])
+    if request.method == "POST":
+        amount, error = _parse_amount(request.form.get("amount", "").strip())
+        if error:
+            flash(error, "error")
+        else:
+            try:
+                ok, message = model_deposit_funds(g.user["id"], amount)
+            except Exception:
+                ok, message = False, "Deposit failed due to a system error. Please try again."
+            if ok:
+                flash(message, "success")
+                return redirect(url_for("banking.dashboard"))
+            flash(message, "error")
+
+    return render_template("deposit.html", account=account)

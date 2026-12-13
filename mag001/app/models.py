@@ -240,3 +240,40 @@ def transfer_to_account(sender_user_id, account_number, amount):
     except Exception:
         db.execute("ROLLBACK")
         raise
+
+
+def deposit_funds(user_id, amount, description="Deposit"):
+    """Add money to the user's account atomically. Returns (ok, message)."""
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        return False, "Amount must be a valid number."
+    if amount <= 0:
+        return False, "Amount must be greater than zero."
+
+    db = get_db()
+    try:
+        db.execute("BEGIN")
+        account = db.execute(
+            "SELECT * FROM accounts WHERE user_id = ?", (user_id,)
+        ).fetchone()
+        if account is None:
+            db.execute("ROLLBACK")
+            return False, "Account not found."
+
+        db.execute(
+            "UPDATE accounts SET balance = balance + ? WHERE id = ?",
+            (amount, account["id"]),
+        )
+        db.execute(
+            """
+            INSERT INTO transactions (sender_account_id, recipient_account_id, amount, type, description)
+            VALUES (NULL, ?, ?, 'DEPOSIT', ?)
+            """,
+            (account["id"], amount, description),
+        )
+        db.execute("COMMIT")
+        return True, f"Deposit of ${amount:,.2f} completed successfully."
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
