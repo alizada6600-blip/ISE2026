@@ -9,9 +9,22 @@ from .models import (
     remove_beneficiary,
     get_beneficiary_for_user,
     get_account_by_number,
+    transfer_funds as model_transfer_funds,
 )
 
 bp = Blueprint("banking", __name__)
+
+
+def _parse_amount(raw):
+    if not raw:
+        return None, "Amount is required."
+    try:
+        amount = float(raw)
+    except ValueError:
+        return None, "Amount must be a valid number."
+    if amount <= 0:
+        return None, "Amount must be greater than zero."
+    return amount, None
 
 
 @bp.route("/dashboard")
@@ -77,3 +90,41 @@ def beneficiaries():
 
     items = get_beneficiaries(g.user["id"])
     return render_template("beneficiaries.html", beneficiaries=items, account=account)
+
+
+@bp.route("/transfer", methods=("GET", "POST"))
+@login_required
+def transfer():
+    account = get_account_by_user_id(g.user["id"])
+    beneficiary_items = get_beneficiaries(g.user["id"])
+
+    if request.method == "POST":
+        beneficiary_id = request.form.get("beneficiary_id", "").strip()
+        amount_raw = request.form.get("amount", "").strip()
+        error = None
+        amount = None
+
+        if not beneficiary_id:
+            error = "Please select a beneficiary."
+        else:
+            amount, error = _parse_amount(amount_raw)
+
+        if error is None:
+            owned = get_beneficiary_for_user(g.user["id"], beneficiary_id)
+            if not owned:
+                error = "Beneficiary not found."
+            else:
+                try:
+                    ok, message = model_transfer_funds(
+                        g.user["id"], int(beneficiary_id), amount
+                    )
+                except Exception:
+                    ok, message = False, "Transfer failed due to a system error. Please try again."
+                if ok:
+                    flash(message, "success")
+                    return redirect(url_for("banking.dashboard"))
+                error = message
+
+        flash(error, "error")
+
+    return render_template("transfer.html", account=account, beneficiaries=beneficiary_items)

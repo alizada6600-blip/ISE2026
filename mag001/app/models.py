@@ -109,3 +109,83 @@ def remove_beneficiary(user_id, beneficiary_id):
         (beneficiary_id, user_id),
     )
 
+
+def _post_transfer(db, sender, recipient, amount, description_out):
+    """Apply balance changes and write both ledger rows. Caller commits."""
+    db.execute(
+        "UPDATE accounts SET balance = balance - ? WHERE id = ?",
+        (amount, sender["id"]),
+    )
+    db.execute(
+        "UPDATE accounts SET balance = balance + ? WHERE id = ?",
+        (amount, recipient["id"]),
+    )
+    description_in = f"Transfer from {sender['account_number']}"
+    db.execute(
+        """
+        INSERT INTO transactions (sender_account_id, recipient_account_id, amount, type, description)
+        VALUES (?, ?, ?, 'TRANSFER_OUT', ?)
+        """,
+        (sender["id"], recipient["id"], amount, description_out),
+    )
+    db.execute(
+        """
+        INSERT INTO transactions (sender_account_id, recipient_account_id, amount, type, description)
+        VALUES (?, ?, ?, 'TRANSFER_IN', ?)
+        """,
+        (sender["id"], recipient["id"], amount, description_in),
+    )
+
+
+def transfer_funds(sender_user_id, beneficiary_id, amount):
+    """Transfer to a saved beneficiary atomically. Returns (ok, message)."""
+    try:
+        amount = float(amount)
+    except (TypeError, ValueError):
+        return False, "Amount must be a valid number."
+    if amount <= 0:
+        return False, "Amount must be greater than zero."
+
+    db = get_db()
+    try:
+        db.execute("BEGIN")
+        sender = db.execute(
+            "SELECT * FROM accounts WHERE user_id = ?", (sender_user_id,)
+        ).fetchone()
+        if sender is None:
+            db.execute("ROLLBACK")
+            return False, "Sender account not found."
+
+        beneficiary = db.execute(
+            "SELECT * FROM beneficiaries WHERE id = ? AND user_id = ?",
+            (beneficiary_id, sender_user_id),
+        ).fetchone()
+        if beneficiary is None:
+            db.execute("ROLLBACK")
+            return False, "Beneficiary not found."
+
+        recipient = db.execute(
+            "SELECT * FROM accounts WHERE account_number = ?",
+            (beneficiary["beneficiary_account_number"],),
+        ).fetchone()
+        if recipient is None:
+            db.execute("ROLLBACK")
+            return False, "Recipient account does not exist in the system."
+        if recipient["id"] == sender["id"]:
+            db.execute("ROLLBACK")
+            return False, "You cannot transfer money to your own account."
+
+        if sender["balance"] < amount:
+            db.execute("ROLLBACK")
+            return False, "Insufficient funds."
+
+        description_out = (
+            f"Transfer to {beneficiary['beneficiary_name']} "
+            f"({recipient['account_number']})"
+        )
+        _post_transfer(db, sender, recipient, amount, description_out)
+        db.execute("COMMIT")
+        return True, "Transfer completed successfully."
+    except Exception:
+        db.execute("ROLLBACK")
+        raise
