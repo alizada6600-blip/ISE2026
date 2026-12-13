@@ -20,6 +20,7 @@
         {% if g.user %}
           <a class="nav-link {{ 'is-active' if ep == 'banking.dashboard' }}" {% if ep == 'banking.dashboard' %}aria-current="page"{% endif %} href="{{ url_for('banking.dashboard') }}">Dashboard</a>
           <a class="nav-link {{ 'is-active' if ep == 'banking.history' }}" {% if ep == 'banking.history' %}aria-current="page"{% endif %} href="{{ url_for('banking.history') }}">History</a>
+          <a class="nav-link {{ 'is-active' if ep == 'banking.beneficiaries' }}" {% if ep == 'banking.beneficiaries' %}aria-current="page"{% endif %} href="{{ url_for('banking.beneficiaries') }}">Beneficiaries</a>
           <span class="nav-user">Signed in as {{ g.user['username'] }}</span>
           <a class="nav-link nav-logout" href="{{ url_for('auth.logout') }}">Log out</a>
         {% else %}

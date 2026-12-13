@@ -72,3 +72,40 @@ def get_transactions_for_account(account_id, limit=50):
         (account_id, account_id, limit),
     )
 
+
+def get_beneficiaries(user_id):
+    return query_all(
+        """
+        SELECT b.*, a.user_id AS beneficiary_user_id
+        FROM beneficiaries b
+        LEFT JOIN accounts a ON a.account_number = b.beneficiary_account_number
+        WHERE b.user_id = ?
+        ORDER BY b.created_at DESC, b.id DESC
+        """,
+        (user_id,),
+    )
+
+
+def get_beneficiary_for_user(user_id, beneficiary_id):
+    return query_one(
+        "SELECT * FROM beneficiaries WHERE id = ? AND user_id = ?",
+        (beneficiary_id, user_id),
+    )
+
+
+def add_beneficiary(user_id, name, account_number):
+    return execute(
+        """
+        INSERT INTO beneficiaries (user_id, beneficiary_name, beneficiary_account_number)
+        VALUES (?, ?, ?)
+        """,
+        (user_id, name, account_number),
+    )
+
+
+def remove_beneficiary(user_id, beneficiary_id):
+    return execute(
+        "DELETE FROM beneficiaries WHERE id = ? AND user_id = ?",
+        (beneficiary_id, user_id),
+    )
+

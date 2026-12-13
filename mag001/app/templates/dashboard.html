@@ -6,6 +6,9 @@
     <h1>Welcome, {{ g.user['full_name'] }}</h1>
     <p class="page-sub">Here is a snapshot of your account.</p>
   </div>
+  <div class="actions">
+    <a class="btn btn-secondary" href="{{ url_for('banking.beneficiaries') }}">Manage beneficiaries</a>
+  </div>
 </section>
 
 <section class="card account-card">
